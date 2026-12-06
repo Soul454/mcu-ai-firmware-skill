@@ -1,26 +1,118 @@
 #!/bin/sh
 # Enforce the layer boundaries described in references/layered-architecture.md.
 #
-# Usage: ./check_architecture.sh [firmware-root]
-#   firmware-root defaults to the current directory. It must contain the
-#   layer directories (app service driver bsp common config mcu).
+# Usage:
+#   ./check_architecture.sh [OPTIONS] [firmware-root]
+#
+# Options:
+#   --allow-missing   Skip checks for layer directories that do not exist yet
+#                     (useful when adopting the layout incrementally).
+#   -h, --help        Show this help message and exit.
+#
+# Arguments:
+#   firmware-root     Path to the firmware source root (default: current directory).
+#                     Expected layer directories: app service driver bsp common config mcu.
+#
+# Exit codes:
+#   0  All architecture checks passed.
+#   1  One or more architecture violations or invalid arguments.
+#
+# Compatibility: POSIX sh + GNU/BSD grep (Linux, macOS, MSYS2 UCRT64, Git Bash).
 set -u
 
-ROOT=${1:-.}
-cd "$ROOT" || { echo "check_architecture: cannot enter $ROOT"; exit 1; }
+usage() {
+    cat <<'EOF'
+Usage: check_architecture.sh [OPTIONS] [firmware-root]
 
-for dir in app service driver bsp common config mcu; do
-    [ -d "$dir" ] || { echo "check_architecture: missing layer directory '$dir' (run from the firmware root)"; exit 1; }
+Enforce layered firmware dependency boundaries:
+  app / service / driver / bsp / common / config / mcu
+
+Options:
+  --allow-missing   Do not fail if some layer directories are not created yet;
+                    only check existing directories.
+  -h, --help        Show this help message and exit.
+
+Examples:
+  ./check_architecture.sh
+  ./check_architecture.sh firmware
+  ./check_architecture.sh --allow-missing ./Core
+EOF
+}
+
+ALLOW_MISSING=0
+ROOT=""
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        --allow-missing)
+            ALLOW_MISSING=1
+            shift
+            ;;
+        --)
+            shift
+            break
+            ;;
+        -*)
+            echo "check_architecture: unknown option '$1' (use --help)" >&2
+            exit 1
+            ;;
+        *)
+            if [ -n "$ROOT" ]; then
+                echo "check_architecture: unexpected extra argument '$1'" >&2
+                exit 1
+            fi
+            ROOT="$1"
+            shift
+            ;;
+    esac
+done
+
+if [ -z "$ROOT" ] && [ $# -gt 0 ]; then
+    ROOT="$1"
+fi
+ROOT=${ROOT:-.}
+
+cd "$ROOT" || { echo "check_architecture: cannot enter '$ROOT'" >&2; exit 1; }
+
+ALL_LAYERS="app service driver bsp common config mcu"
+for dir in $ALL_LAYERS; do
+    if [ ! -d "$dir" ]; then
+        if [ "$ALLOW_MISSING" -eq 0 ]; then
+            echo "check_architecture: missing layer directory '$dir' (run from firmware root or pass --allow-missing)" >&2
+            exit 1
+        fi
+    fi
 done
 
 status=0
 
+# Check that no .c/.h file in the given existing directories matches an ERE pattern.
+# Single-line // comments are stripped before matching to reduce false positives.
 check_absent() {
     description=$1
     pattern=$2
     shift 2
 
-    hits=$(grep -rnE "$pattern" --include='*.c' --include='*.h' "$@" 2>/dev/null)
+    targets=""
+    for d in "$@"; do
+        if [ -d "$d" ]; then
+            targets="$targets $d"
+        fi
+    done
+
+    if [ -z "$targets" ]; then
+        printf 'skip: %s (directory not present)\n' "$description"
+        return 0
+    fi
+
+    # shellcheck disable=SC2086
+    hits=$(grep -rnE "$pattern" --include='*.c' --include='*.h' $targets 2>/dev/null \
+        | grep -vE '^[^:]+:[0-9]+:[[:space:]]*//' || true)
+
     if [ -n "$hits" ]; then
         printf 'FAIL: %s\n' "$description"
         printf '%s\n' "$hits" | sed 's/^/  /'
@@ -30,38 +122,45 @@ check_absent() {
     fi
 }
 
-# service/ must not touch STM32 headers or HAL APIs directly.
-check_absent "service/ has no direct HAL includes" \
-    '^[[:space:]]*#[[:space:]]*include[[:space:]]*[<"](stm32|HAL_)' service
+# service/ must not touch STM32, HAL, or CMSIS headers or HAL APIs directly.
+check_absent "service/ has no direct HAL or CMSIS includes" \
+    '^[[:space:]]*#[[:space:]]*include[[:space:]]*[<"](stm32|HAL_|core_cm|cmsis_)' service
 check_absent "service/ has no direct HAL API calls" \
-    '\bHAL_[A-Za-z0-9_]+' service
+    '(^|[^A-Za-z0-9_])HAL_[A-Za-z0-9_]+' service
 
-# driver/ talks to hardware only through bsp/.
-check_absent "driver/ has no direct HAL includes" \
-    '^[[:space:]]*#[[:space:]]*include[[:space:]]*[<"](stm32|HAL_)' driver
+# driver/ talks to hardware only through bsp/ and must not depend on upper layers or mcu/.
+check_absent "driver/ has no direct HAL, CMSIS, or upper-layer includes" \
+    '^[[:space:]]*#[[:space:]]*include[[:space:]]*[<"](app/|service/|mcu/|stm32|HAL_|core_cm|cmsis_)' driver
+check_absent "driver/ has no direct HAL API calls" \
+    '(^|[^A-Za-z0-9_])HAL_[A-Za-z0-9_]+' driver
 
 # The lowest layers must stay dependency-free.
-check_absent "bsp/, common/, config/ have no upper-layer dependencies" \
-    '^[[:space:]]*#[[:space:]]*include[[:space:]]*[<"](app/|service/|driver/|mcu/|stm32|HAL_)' \
+check_absent "bsp/, common/, config/ have no upper-layer or HAL/CMSIS dependencies" \
+    '^[[:space:]]*#[[:space:]]*include[[:space:]]*[<"](app/|service/|driver/|mcu/|stm32|HAL_|core_cm|cmsis_)' \
     bsp common config
 
 # mcu/ must not depend on application or business logic.
 check_absent "mcu/ has no app/service/driver dependencies" \
     '^[[:space:]]*#[[:space:]]*include[[:space:]]*[<"](app/|service/|driver/)' mcu
 
-# bsp/ is an interface-only layer.
-if find bsp -name '*.c' -print -quit | grep -q .; then
-    echo "FAIL: bsp/ must contain headers only"
-    find bsp -name '*.c' -print | sed 's/^/  /'
-    status=1
+# bsp/ is an interface-only layer (no .c files).
+if [ -d "bsp" ]; then
+    bsp_c_files=$(find bsp -name '*.c' 2>/dev/null)
+    if [ -n "$bsp_c_files" ]; then
+        echo "FAIL: bsp/ must contain headers only"
+        printf '%s\n' "$bsp_c_files" | sed 's/^/  /'
+        status=1
+    else
+        echo "ok:   bsp/ contains no .c files"
+    fi
 else
-    echo "ok:   bsp/ contains no .c files"
+    echo "skip: bsp/ contains no .c files (directory not present)"
 fi
 
 # No heap allocation in portable/business code (static pools only).
-check_absent "no dynamic allocation in app/service/driver/common" \
+check_absent "no dynamic allocation in app/service/driver/common/bsp/config" \
     '(^|[^A-Za-z0-9_])(malloc|calloc|realloc|free)[[:space:]]*\(' \
-    app service driver common
+    app service driver common bsp config
 
 printf '\n'
 if [ "$status" -eq 0 ]; then

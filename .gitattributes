@@ -1,0 +1,15 @@
+# Normalize text files and keep shell/make/markdown files on LF across Windows/Linux/macOS
+* text=auto
+
+*.sh text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.c text eol=lf
+*.h text eol=lf
+*.ld text eol=lf
+Makefile text eol=lf
+Makefile.* text eol=lf
+*.mk text eol=lf
+.gitignore text eol=lf
+.gitattributes text eol=lf
