@@ -12,13 +12,26 @@ CC      = arm-none-eabi-gcc
 OBJCOPY = arm-none-eabi-objcopy
 SIZE    = arm-none-eabi-size
 
+# Adjust MCU flags to match your core:
+# - Cortex-M4F (STM32F4/L4/G4): -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard
+# - Cortex-M3  (STM32F1):       -mcpu=cortex-m3 -mthumb
+# - Cortex-M0+ (STM32G0/L0):    -mcpu=cortex-m0plus -mthumb
 MCU     ?= -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard
 CFLAGS  = $(MCU) -std=c11 -Wall -Wextra -Werror -Wvla -Og -g3 \
-          -ffunction-sections -fdata-sections $(OPT) $(DEFS) $(INC)
-LDFLAGS = $(MCU) -T$(LDSCRIPT) -Wl,--gc-sections -Wl,-Map=$(TARGET).map
+          -ffunction-sections -fdata-sections -MMD -MP $(OPT) $(DEFS) $(INC)
+LDFLAGS = $(MCU) -T$(LDSCRIPT) --specs=nano.specs --specs=nosys.specs \
+          -Wl,--gc-sections -Wl,-Map=$(TARGET).map -Wl,--print-memory-usage
 
 all: $(TARGET).elf $(TARGET).bin
+
+$(TARGET).bin: $(TARGET).elf
+	$(OBJCOPY) -O binary $< $@
+	$(SIZE) $<
 ```
+
+> Note: Include generated `.d` dependency files (`-include $(DEPS)`) so header
+> edits always trigger recompilation. If you provide custom `_write`/`_sbrk`
+> syscalls, replace `--specs=nosys.specs` with your syscall implementation.
 
 Rules that prevent silent breakage:
 

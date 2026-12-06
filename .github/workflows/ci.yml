@@ -1,0 +1,91 @@
+name: Skill Repository CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check LF line endings on shell scripts and Makefiles
+        run: |
+          python3 - <<'PY'
+          import pathlib, sys
+          bad = []
+          for pat in ("**/*.sh", "**/Makefile*"):
+              for p in pathlib.Path(".").glob(pat):
+                  if ".git" in p.parts or p.is_dir():
+                      continue
+                  if b"\r\n" in p.read_bytes():
+                      bad.append(str(p))
+          if bad:
+              print("CRLF found in:", bad)
+              sys.exit(1)
+          print("OK: LF line endings verified")
+          PY
+
+      - name: Validate check_architecture.sh syntax, permissions, and behavior
+        run: |
+          SCRIPT="skill/mcu-ai-firmware/templates/check_architecture.sh"
+          test -x "$SCRIPT"
+          sh -n "$SCRIPT"
+          bash -n "$SCRIPT"
+          "$SCRIPT" --help >/dev/null
+
+          TMP=$(mktemp -d)
+          trap 'rm -rf "$TMP"' EXIT
+          mkdir -p "$TMP/ok"/{app,service,driver,bsp,common,config,mcu}
+          printf '// HAL_Delay(10)\nint ok(void) { return 0; }\n' > "$TMP/ok/service/ok.c"
+          "$SCRIPT" "$TMP/ok"
+
+          mkdir -p "$TMP/partial"/{service,bsp}
+          "$SCRIPT" --allow-missing "$TMP/partial"
+
+          mkdir -p "$TMP/bad"/{app,service,driver,bsp,common,config,mcu}
+          printf '#include "core_cm4.h"\n' > "$TMP/bad/service/bad.c"
+          if "$SCRIPT" "$TMP/bad"; then
+            echo "ERROR: expected violation not caught"
+            exit 1
+          fi
+
+      - name: Validate SKILL.md frontmatter and relative links
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, sys
+          skill_md = pathlib.Path("skill/mcu-ai-firmware/SKILL.md")
+          text = skill_md.read_text(encoding="utf-8")
+          m = re.match(r"^---\n(.*?)\n---\n", text, re.S)
+          assert m, "Missing YAML frontmatter in SKILL.md"
+          fm = m.group(1)
+          name_m = re.search(r"^name:\s*(\S+)", fm, re.M)
+          desc_m = re.search(r"^description:\s*(.+)", fm, re.M)
+          assert name_m and name_m.group(1) == skill_md.parent.name, "Skill name must match directory"
+          assert desc_m and len(desc_m.group(1)) <= 1024, "Description missing or exceeds 1024 chars"
+
+          missing = []
+          for link in re.findall(r"\[[^\]]+\]\(([^)]+)\)", text):
+              if link.startswith(("http://", "https://", "#")):
+                  continue
+              target = (skill_md.parent / link).resolve()
+              if not target.exists():
+                  missing.append(link)
+          if missing:
+              print("Broken links in SKILL.md:", missing)
+              sys.exit(1)
+          print("OK: SKILL.md frontmatter and links verified")
+          PY
+
+      - name: Compile and run host test template
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -Wvla \
+            -o /tmp/test_example \
+            skill/mcu-ai-firmware/templates/fake_bsp.c \
+            skill/mcu-ai-firmware/templates/test_example.c
+          /tmp/test_example
+
+      - name: Run minimal-firmware starter example (arch + host tests)
+        run: make -C examples/minimal-firmware ci

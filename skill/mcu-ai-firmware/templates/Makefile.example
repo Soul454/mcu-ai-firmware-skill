@@ -1,0 +1,87 @@
+# Dual-build Makefile template (host unit tests + STM32/Cortex-M cross-build)
+# Run on Linux / macOS / Windows MSYS2 UCRT64.
+#
+# Targets:
+#   make doctor  - verify toolchain and required directories
+#   make arch    - enforce layered dependency boundaries
+#   make test    - build and run host unit tests
+#   make fw      - cross-compile target firmware (.elf + .bin + size)
+#   make ci      - run all gates in order (doctor -> arch -> test -> fw -> size)
+#   make clean   - remove build outputs
+
+HOSTCC   ?= gcc
+CC       ?= arm-none-eabi-gcc
+OBJCOPY  ?= arm-none-eabi-objcopy
+SIZE     ?= arm-none-eabi-size
+
+# Adjust MCU flags to your target core:
+#   Cortex-M4F (STM32F4/L4/G4): -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard
+#   Cortex-M3  (STM32F1):       -mcpu=cortex-m3 -mthumb
+#   Cortex-M0+ (STM32G0/L0):    -mcpu=cortex-m0plus -mthumb
+MCU      ?= -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard
+OPT      ?= -Og -g3
+FW_VER   ?= 0.1.0
+GIT_SHA  := $(shell git rev-parse --short HEAD 2>/dev/null || echo nogit)
+DEFS     ?= -DFW_VERSION=\"$(FW_VER)\" -DFW_GIT_SHA=\"$(GIT_SHA)\"
+LDSCRIPT ?= mcu/linker.ld
+TARGET   ?= firmware
+
+BUILD_HOST := build/host
+BUILD_MCU  := build/stm32
+
+HOST_CFLAGS := -std=c11 -Wall -Wextra -Werror -Wvla -Ibsp -Icommon -Iconfig -Iservice -Itest
+MCU_CFLAGS  := $(MCU) -std=c11 -Wall -Wextra -Werror -Wvla $(OPT) \
+               -ffunction-sections -fdata-sections -MMD -MP $(DEFS) \
+               -Iapp -Iservice -Idriver -Ibsp -Icommon -Iconfig -Imcu
+MCU_LDFLAGS := $(MCU) -T$(LDSCRIPT) --specs=nano.specs --specs=nosys.specs \
+               -Wl,--gc-sections -Wl,-Map=$(BUILD_MCU)/$(TARGET).map \
+               -Wl,--print-memory-usage
+
+# Replace with your actual source lists
+HOST_TEST_SRCS := test/stubs/fake_bsp.c test/test_example.c
+MCU_SRCS       := $(wildcard app/*.c service/*.c driver/*.c common/*.c mcu/*.c)
+MCU_OBJS       := $(patsubst %.c,$(BUILD_MCU)/%.o,$(MCU_SRCS))
+MCU_DEPS       := $(MCU_OBJS:.o=.d)
+
+.PHONY: all doctor arch test fw ci clean
+
+all: fw
+
+doctor:
+	@command -v $(HOSTCC) >/dev/null || { echo "missing $(HOSTCC)"; exit 1; }
+	@command -v $(CC) >/dev/null || { echo "missing $(CC)"; exit 1; }
+	@command -v $(OBJCOPY) >/dev/null || { echo "missing $(OBJCOPY)"; exit 1; }
+	@command -v $(SIZE) >/dev/null || { echo "missing $(SIZE)"; exit 1; }
+	@echo "doctor: toolchain ok"
+
+arch:
+	@./check_architecture.sh .
+
+test: $(BUILD_HOST)/test_example
+	@$(BUILD_HOST)/test_example
+
+$(BUILD_HOST)/test_example: $(HOST_TEST_SRCS)
+	@mkdir -p $(BUILD_HOST)
+	$(HOSTCC) $(HOST_CFLAGS) -o $@ $^
+
+fw: $(BUILD_MCU)/$(TARGET).bin
+
+$(BUILD_MCU)/$(TARGET).elf: $(MCU_OBJS) $(LDSCRIPT)
+	@mkdir -p $(BUILD_MCU)
+	$(CC) $(MCU_OBJS) $(MCU_LDFLAGS) -o $@
+
+$(BUILD_MCU)/$(TARGET).bin: $(BUILD_MCU)/$(TARGET).elf
+	$(OBJCOPY) -O binary $< $@
+	$(SIZE) $<
+
+$(BUILD_MCU)/%.o: %.c
+	@mkdir -p $(dir $@)
+	$(CC) $(MCU_CFLAGS) -c $< -o $@
+
+ci: doctor arch test fw
+	@echo "ci: all gates passed"
+
+clean:
+	rm -rf build
+
+-include $(MCU_DEPS)

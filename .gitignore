@@ -3,18 +3,36 @@ build/
 dist/
 *.o
 *.d
+*.a
 *.elf
+*.axf
 *.bin
 *.hex
+*.srec
 *.map
+*.lst
+*.su
+*.cyclo
+*.log
+compile_commands.json
 
 # editors / OS
 .vscode/
 .idea/
+.cache/
 .DS_Store
 Thumbs.db
+desktop.ini
+*.swp
+*.swo
 
 # python
 __pycache__/
 *.pyc
 .venv/
+
+# secrets / local env (never commit)
+.env
+.env.*
+*.pem
+*.key

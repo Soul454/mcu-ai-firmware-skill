@@ -1,7 +1,14 @@
 # CLAUDE.md
 
-Guidance for AI agents working in this repository. Replace every `<...>`
-placeholder before using.
+Guidance for AI agents working in this repository. Copy this file to your
+firmware repository root (as `CLAUDE.md` or `AGENTS.md`) and complete the
+checklist below before first use:
+
+- [ ] Replace `<active target tree>` / `<path>` with your real firmware directory.
+- [ ] Replace or remove `<legacy>` if your repository has no frozen legacy tree.
+- [ ] Fill in **Critical Invariants**, **Service Initialization Order**, and **Main Loop**.
+- [ ] Point **Protocol** to your real protocol spec and golden test file (or remove if N/A).
+- [ ] Replace `<Short dated summary...>` in **Current Baseline Status** and append dated bullets to **Change Log**.
 
 ## Repository Layout
 
@@ -49,14 +56,14 @@ mcu/       MCU/HAL implementation — the only layer allowed to call HAL
 | `config/` | nothing | all other layers |
 | `bsp/` | nothing | HAL, other layers |
 | `mcu/` | HAL, CMSIS, bsp | service, app, driver |
-| `driver/` | bsp, common | HAL directly |
+| `driver/` | bsp, common, config | HAL, CMSIS, app, service, mcu |
 | `service/` | bsp, common, config, driver, peers | HAL, `stm32*`/CMSIS headers |
 | `app/` | service, bsp, driver, common, mcu (main.c only) | — |
 
-Hardware access pattern: all peripherals behind functions declared in
-`bsp/hw_platform.h` and implemented in exactly one `mcu/*.c` file. Pin identity
-is a logical enum in `bsp/board_config.h`; physical mapping lives in the
-implementation's pin table.
+Hardware access pattern: all peripherals live behind functions declared in a
+BSP header (conventionally `bsp/hw_platform.h`) and implemented in `mcu/*.c`.
+Pin identity is a logical enum (e.g. `bsp/board_config.h`); physical mapping
+lives in the `mcu/` pin table. Adjust file names below to match your repository.
 
 ## Critical Invariants
 
@@ -100,10 +107,21 @@ alignment) and size check (Flash/RAM budgets, heap symbols).
 - Every behavior change: host test + build + HIL evidence + dated change-log
   bullet (files, why, test counts, measurements).
 - No new UI text, features or refactors unless requested.
-- No dynamic allocation outside `mcu/` unless documented.
+- No dynamic allocation outside `mcu/` (`app/`, `service/`, `driver/`, `common/`, `bsp/`, `config/`) unless documented.
+- Keep all tests and fakes strictly inside `test/`; never leave temporary
+  `printf` probes, scratch scripts, disabled watchdogs, or `test_*.c`/`fake_*.c`
+  files in production directories. Verify `git status` and `git diff` clean
+  before committing, and stage explicit paths (avoid blind `git add .`).
 - Never commit build outputs, credentials or generated hardware exports.
 - Do not modify `<legacy>` or unrelated projects on this machine.
 
 ## Current Baseline Status
 
 <Short dated summary of what is implemented, what is stubbed, and known gaps.>
+
+## Change Log
+
+Append-only dated record (see `references/change-log-and-docs.md`):
+
+- `<Short title>` `<YYYY-MM-DD>` (`<files/dirs>`): `<Reason / user request / symptom.>`
+  `<Behavior/interface change. Host tests N/N, target build size, HIL evidence.>`
