@@ -108,6 +108,10 @@ alignment) and size check (Flash/RAM budgets, heap symbols).
   bullet (files, why, test counts, measurements).
 - No new UI text, features or refactors unless requested.
 - No dynamic allocation outside `mcu/` (`app/`, `service/`, `driver/`, `common/`, `bsp/`, `config/`) unless documented.
+- Keep all tests and fakes strictly inside `test/`; never leave temporary
+  `printf` probes, scratch scripts, disabled watchdogs, or `test_*.c`/`fake_*.c`
+  files in production directories. Verify `git status` and `git diff` clean
+  before committing, and stage explicit paths (avoid blind `git add .`).
 - Never commit build outputs, credentials or generated hardware exports.
 - Do not modify `<legacy>` or unrelated projects on this machine.
 

@@ -42,8 +42,10 @@ not "generate code fast" — it is **making AI-generated firmware verifiable**.
    explicit about configuration retention.
 7. **Document** — update the protocol doc, README and the dated change log in the
    same change. Record test counts and HIL evidence.
-8. **Commit / release** — only when the gates pass. Never commit credentials or
-   build outputs. Sanitize before publishing anything outside the project.
+8. **Commit / release** — only when the gates pass. Clean up all temporary
+   debug probes, scratch scripts, and stray binaries before staging; stage by
+   explicit path (never blind `git add .`). Never commit credentials or build
+   outputs. Sanitize before publishing anything outside the project.
 
 ## Hard rules
 
@@ -65,6 +67,13 @@ not "generate code fast" — it is **making AI-generated firmware verifiable**.
   unrequested UI text, features, refactors or "nice to have" hints.
 - **Report faithfully.** State test counts, failures, skipped steps and HIL gaps
   plainly. Never claim verification that did not run.
+- **Keep the repository spotless (test isolation & zero leftovers).** All
+  unit tests and fakes live strictly under `test/` — never drop `test_*.c`,
+  `fake_*.c`, temporary `printf` probes, `#if 0` debug bypasses, or scratch
+  scripts into production layers (`app/`, `service/`, `driver/`, `bsp/`,
+  `common/`, `config/`, `mcu/`). Put throwaway artifacts in `build/` or the OS
+  temp dir, remove them after verification, and check `git status` + `git diff`
+  before every commit.
 - **Secrets never enter the repo.** Broker passwords, tokens, private keys and
   per-device credentials stay out of code, docs and commit messages. When a
   credential is already committed, flag it and plan rotation.

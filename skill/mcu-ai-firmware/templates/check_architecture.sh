@@ -157,6 +157,25 @@ else
     echo "skip: bsp/ contains no .c files (directory not present)"
 fi
 
+# Production layers must not contain stray test or fake source files (keep them in test/).
+prod_dirs=""
+for d in app service driver bsp common config mcu; do
+    if [ -d "$d" ]; then
+        prod_dirs="$prod_dirs $d"
+    fi
+done
+if [ -n "$prod_dirs" ]; then
+    # shellcheck disable=SC2086
+    stray_tests=$(find $prod_dirs -type f \( -name 'test_*.c' -o -name '*_test.c' -o -name 'fake_*.c' \) 2>/dev/null)
+    if [ -n "$stray_tests" ]; then
+        echo "FAIL: production layers must not contain test/fake files (move to test/)"
+        printf '%s\n' "$stray_tests" | sed 's/^/  /'
+        status=1
+    else
+        echo "ok:   no stray test/fake files in production layers"
+    fi
+fi
+
 # No heap allocation in portable/business code (static pools only).
 check_absent "no dynamic allocation in app/service/driver/common/bsp/config" \
     '(^|[^A-Za-z0-9_])(malloc|calloc|realloc|free)[[:space:]]*\(' \

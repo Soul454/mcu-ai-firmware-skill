@@ -3,7 +3,9 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Version](https://img.shields.io/badge/version-0.2.0-green.svg)](CHANGELOG.md)
 
-把 **AI 辅助开发单片机固件**（STM32 / ARM Cortex-M，`arm-none-eabi-gcc` + Make，支持裸机与 FreeRTOS）的整套工程工作流做成一个可复用的 Agent Skill：
+把 **AI 辅助开发单片机固件**（STM32 / ARM Cortex-M，默认 `arm-none-eabi-gcc` + Make，支持裸机与 FreeRTOS）的整套工程工作流做成一个可复用的 Agent Skill：
+
+> **不锁死构建系统**：虽然模板默认提供 GNU Make，但 7 层架构、主机单元测试、架构门禁脚本（`check_architecture.sh`）和全部 15 份实战参考手册同样适用于 **CMake + Ninja / STM32CubeIDE / PlatformIO / Keil** 工程，按需替换构建文件即可。
 
 - 分层架构与依赖边界（`app` / `service` / `driver` / `bsp` / `common` / `config` / `mcu`）+ 自动化脚本门禁
 - 主机（PC）单元测试 + 目标板交叉编译的双构建体系与可运行模板

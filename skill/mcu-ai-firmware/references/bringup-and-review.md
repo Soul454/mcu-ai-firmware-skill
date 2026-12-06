@@ -47,7 +47,7 @@ cppcheck --enable=warning,performance,portability --error-exitcode=1 \
 - [ ] **并发与中断**：ISR 共享变量有临界区或 SPSC 队列保护，无 `HAL_Delay` / `printf` / `malloc`。
 - [ ] **阻塞、性能与看门狗**：热路径严禁 `HAL_Delay`、死等循环和阻塞式外设发送（优先异步 DMA/IT + 非阻塞状态机）；所有等待均有明确超时与喂狗覆盖，并复核主循环最坏单圈耗时（`max_loop_us`）未劣化。
 - [ ] **资源与体积**：无变长数组（VLA）、无大局部数组撑爆栈、Flash/RAM 增量在预算内。
-- [ ] **卫生与文档**：无调试临时代码、无密钥/敏感信息、协议文档与 `Change Log` 已同步更新。
+- [ ] **仓库洁净与测试零残留**：永久单测/桩仅放在 `test/`；生产目录无残留临时 `printf`、`#if 0` 调试旁路、关闭的看门狗或 `tmp_*`/`test_*` 文件；运行 `git status` 确认无未追踪垃圾文件，按具体路径 `git add <file>`（禁用盲目 `git add .`）；无密钥/敏感信息；协议文档与 `Change Log` 已同步更新。
 
 ---
 
