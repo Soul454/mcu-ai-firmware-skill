@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `skill/mcu-ai-firmware/references/linker-and-memory.md`
   - `skill/mcu-ai-firmware/references/rtos-freertos.md`
   - `skill/mcu-ai-firmware/references/bootloader-and-ota.md`
+  - `skill/mcu-ai-firmware/references/bringup-and-review.md`
 - Runnable project templates:
   - `skill/mcu-ai-firmware/templates/fake_bsp.c`
   - `skill/mcu-ai-firmware/templates/test_example.c`

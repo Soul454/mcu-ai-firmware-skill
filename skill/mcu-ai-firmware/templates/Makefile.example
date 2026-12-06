@@ -20,7 +20,9 @@ SIZE     ?= arm-none-eabi-size
 #   Cortex-M0+ (STM32G0/L0):    -mcpu=cortex-m0plus -mthumb
 MCU      ?= -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard
 OPT      ?= -Og -g3
-DEFS     ?=
+FW_VER   ?= 0.1.0
+GIT_SHA  := $(shell git rev-parse --short HEAD 2>/dev/null || echo nogit)
+DEFS     ?= -DFW_VERSION=\"$(FW_VER)\" -DFW_GIT_SHA=\"$(GIT_SHA)\"
 LDSCRIPT ?= mcu/linker.ld
 TARGET   ?= firmware
 

@@ -85,6 +85,7 @@ not "generate code fast" — it is **making AI-generated firmware verifiable**.
 | [references/protocol-design.md](references/protocol-design.md) | Binary framing, endianness, CRC, versioned config records |
 | [references/power-and-reliability.md](references/power-and-reliability.md) | Watchdogs, Standby (`PWR SBF`/BKP), RTC alarms, low-voltage protection |
 | [references/change-log-and-docs.md](references/change-log-and-docs.md) | Change-log bullet format, doc structure, AI project rules |
+| [references/bringup-and-review.md](references/bringup-and-review.md) | New-board bring-up, static analysis (`-fanalyzer`/`cppcheck`), code review, build version fingerprint & self-test |
 | [references/windows-toolchain.md](references/windows-toolchain.md) | MSYS2, Python venv, PowerShell encoding, PID traps |
 | [references/git-and-release.md](references/git-and-release.md) | Hosting choice, credentials, packaging, pre-publish sanitization |
 

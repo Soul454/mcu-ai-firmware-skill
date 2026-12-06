@@ -92,6 +92,7 @@ skill/mcu-ai-firmware/
 │   ├── protocol-design.md           # 二进制帧、字节序、CRC、配置记录版本化
 │   ├── power-and-reliability.md     # 看门狗（IWDG/WWDG）、Standby、RTC 闹钟、低压保护
 │   ├── change-log-and-docs.md       # CLAUDE.md / 协议文档 / 变更日志写法
+│   ├── bringup-and-review.md        # 新板 Bring-up 6 步、静态分析/Review 清单、版本指纹与产测自检
 │   ├── windows-toolchain.md         # MSYS2 UCRT64、Python venv、PowerShell 编码等
 │   └── git-and-release.md           # 托管选择、凭证、打包、发布前脱敏
 └── templates/
