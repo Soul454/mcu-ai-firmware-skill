@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `skill/mcu-ai-firmware/templates/test_example.c`
   - `skill/mcu-ai-firmware/templates/Makefile.example`
   - `skill/mcu-ai-firmware/templates/firmware-ci.yml`
+- Complete starter example project `examples/minimal-firmware/` implementing all 7 layers (`app`, `service`, `driver`, `bsp`, `common`, `config`, `mcu`) with host unit tests and `make ci` gate.
 - Repository self-check GitHub Actions workflow (`.github/workflows/ci.yml`), `CHANGELOG.md`, and `CONTRIBUTING.md`.
 
 ### Changed

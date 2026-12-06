@@ -60,8 +60,12 @@ Copy-Item -Recurse -Force ".\skill\mcu-ai-firmware" "$HOME\.claude\skills\"
 - “梳理这个固件的链接脚本和 Flash 配置页边界，补上 `make ci` 门禁。”
 - “按照分层架构初始化一个支持主机单测的新 STM32 仓库。”
 
-### 直接套用模板
+### 直接套用模板与最小可运行示例
 
+- `examples/minimal-firmware/` — **开箱即用的 7 层固件最小骨架**，无需硬件即可一键跑通架构检查与主机单测：
+  ```bash
+  make -C examples/minimal-firmware ci
+  ```
 - `skill/mcu-ai-firmware/templates/CLAUDE.md` — 复制到固件仓库根目录，按顶部检查清单替换占位符
 - `skill/mcu-ai-firmware/templates/check_architecture.sh` — 强制检查分层依赖与禁堆规则（支持 `--allow-missing` 渐进接入）
 - `skill/mcu-ai-firmware/templates/Makefile.example` — 主机单测 + 目标板交叉编译双构建骨架
@@ -97,6 +101,8 @@ skill/mcu-ai-firmware/
     ├── fake_bsp.c                   # 最小主机 Fake BSP
     ├── test_example.c               # 配套可运行主机单元测试示例
     └── firmware-ci.yml              # 固件仓库 GitHub Actions CI 模板
+
+examples/minimal-firmware/           # 完整 7 层最小可运行固件骨架（支持 make ci）
 ```
 
 ---

@@ -86,3 +86,6 @@ jobs:
             skill/mcu-ai-firmware/templates/fake_bsp.c \
             skill/mcu-ai-firmware/templates/test_example.c
           /tmp/test_example
+
+      - name: Run minimal-firmware starter example (arch + host tests)
+        run: make -C examples/minimal-firmware ci
