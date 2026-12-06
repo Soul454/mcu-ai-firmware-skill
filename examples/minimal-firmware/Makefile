@@ -1,10 +1,12 @@
 # Minimal layered firmware starter template (host-verifiable out of the box)
 # Run on Linux / macOS / Windows MSYS2 UCRT64:
+#   make doctor # verify local toolchain completeness
 #   make arch   # enforce 7-layer dependency boundaries
 #   make test   # build & run host unit tests
-#   make ci     # run arch + test
+#   make ci     # run doctor + arch + test
 
 HOSTCC ?= gcc
+ENV_CHECK  ?= ../../skill/mcu-firmware/templates/check_env.sh
 ARCH_CHECK ?= ../../skill/mcu-firmware/templates/check_architecture.sh
 BUILD_HOST := build/host
 
@@ -17,9 +19,12 @@ HOST_SRCS := common/ring_buffer.c \
              test/fake_bsp.c \
              test/test_firmware.c
 
-.PHONY: all arch test ci clean
+.PHONY: all doctor arch test ci clean
 
 all: ci
+
+doctor:
+	@sh "$(ENV_CHECK)" --host
 
 arch:
 	@sh "$(ARCH_CHECK)" .
@@ -31,7 +36,7 @@ $(BUILD_HOST)/test_firmware: $(HOST_SRCS)
 	@mkdir -p $(BUILD_HOST)
 	$(HOSTCC) $(HOST_CFLAGS) -o $@ $^
 
-ci: arch test
+ci: doctor arch test
 	@echo "minimal-firmware: all checks passed"
 
 clean:

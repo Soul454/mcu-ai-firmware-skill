@@ -28,8 +28,15 @@ jobs:
           print("OK: LF line endings verified")
           PY
 
-      - name: Validate check_architecture.sh syntax, permissions, and behavior
+      - name: Validate check_env.sh and check_architecture.sh syntax, permissions, and behavior
         run: |
+          ENV_SCRIPT="skill/mcu-firmware/templates/check_env.sh"
+          test -x "$ENV_SCRIPT"
+          sh -n "$ENV_SCRIPT"
+          bash -n "$ENV_SCRIPT"
+          "$ENV_SCRIPT" --help >/dev/null
+          "$ENV_SCRIPT" --host
+
           SCRIPT="skill/mcu-firmware/templates/check_architecture.sh"
           test -x "$SCRIPT"
           sh -n "$SCRIPT"
