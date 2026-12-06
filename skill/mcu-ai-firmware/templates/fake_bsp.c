@@ -2,7 +2,7 @@
  * Minimal host-side fake BSP for deterministic PC unit testing.
  *
  * Usage:
- *   Compile together with test_example.c (and your portable service/*.c):
+ *   Compile together with test_example.c (and your portable service sources):
  *     gcc -std=c11 -Wall -Wextra -Werror -o test_example fake_bsp.c test_example.c
  *     ./test_example
  */
