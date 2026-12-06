@@ -6,7 +6,7 @@ hardware knowledge into one thin layer.
 ```text
 app/        entry point + main loop orchestration
 service/    business logic (protocols, scheduling, measurement, state machines)
-driver/     external device drivers (sensors, modems, encoders) — via bsp
+driver/     external device drivers (sensors, displays, modems, buses) — via bsp
 bsp/        hardware abstraction interfaces (.h only, zero dependencies)
 common/     zero-dependency algorithms (ring buffer, CRC, math)
 config/     pure macro/constant config
@@ -52,7 +52,7 @@ Consequences:
 Put all init in one place (`service/service_init.c`) and order by dependency:
 
 ```text
-protocol → time → schedule → settings → uplink → encoder/measure
+protocol → time → schedule → settings → comms → sensor/measure
          → network → command (last: registers handlers that use everything)
 ```
 

@@ -39,14 +39,17 @@ Practical issues that repeatedly waste time on Windows + MSYS2 + Chinese paths.
 - Printing symbols like `✕` or emoji can raise `UnicodeEncodeError` under GBK.
   Avoid printing non-ASCII glyphs in automated scripts; compare text instead.
 
-## Long-lived UI / WebView apps
+## Optional: Companion desktop / host tools
+
+If your firmware project also ships a Windows companion tool (serial monitor,
+config utility, or WebView-based dashboard):
 
 - A running app locks its install directory on Windows; replace builds only
   after the app is closed.
 - Embedded WebView2 user-data directories cannot be shared by two instances;
   give each instance its own `--user-data-dir` when testing.
-- Verify UI behavior with **real input** (cursor moves + mouse events), because
-  synthetic event injection can hide OS-level cancellation behavior.
+- Verify UI behavior with **real input** (physical clicks / keyboard events),
+  because synthetic event injection can hide OS-level cancellation behavior.
 
 ## Flashing
 

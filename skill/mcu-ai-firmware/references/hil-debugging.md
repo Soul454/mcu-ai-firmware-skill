@@ -16,10 +16,10 @@ infer it.**
 openocd -f interface/stlink.cfg -f target/stm32l4x.cfg \
   -c "program build/firmware.elf verify reset exit"
 
-# halt, inspect static state, resume
+# halt, inspect static state (replace 0x20000000 with symbol address from nm/.map), resume
 openocd -f interface/stlink.cfg -f target/stm32l4x.cfg \
   -c "init" -c "halt" \
-  -c "mdw 0x20000b28 24" \
+  -c "mdw 0x20000000 24" \
   -c "resume" -c "shutdown"
 
 # read the map for symbol addresses

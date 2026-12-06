@@ -38,8 +38,8 @@ Replace the BSP with test doubles that can be driven deterministically:
 /* fake hardware */
 extern uint32_t g_now_ms;          /* advanced by the test */
 extern int      g_adc_mv;
-extern bool     g_encoder_ready;
-extern char     g_frames[16][256]; /* captured uplink payloads */
+extern bool     g_sensor_ready;
+extern char     g_frames[16][256]; /* captured outbound frames */
 ```
 
 - Provide tick injection (`fake_tick_advance(100)`) instead of `hw_delay_ms`.

@@ -95,4 +95,4 @@ inside the wait loop of a stuck operation without a timeout.
 3. Power transitions are observable (backup registers, reset cause, counters).
 4. Long-run test covers at least one full sleep/wake cycle and one link loss.
 5. Device recovers without a manual power cycle after: link drop, watchdog reset,
-   low battery, encoder/sensor unplugged.
+   low battery, external sensor unplugged.
