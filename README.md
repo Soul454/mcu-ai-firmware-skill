@@ -1,7 +1,7 @@
 # MCU Firmware Skill
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.2.1-green.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.2.2-green.svg)](CHANGELOG.md)
 
 把 **AI 辅助开发单片机固件**（STM32 / ARM Cortex-M，默认 `arm-none-eabi-gcc` + Make，支持裸机与 FreeRTOS）的整套工程工作流做成一个可复用的 Agent Skill：
 
@@ -64,10 +64,11 @@ Copy-Item -Recurse -Force ".\skill\mcu-firmware" "$HOME\.claude\skills\"
 
 ### 直接套用模板与最小可运行示例
 
-- `examples/minimal-firmware/` — **开箱即用的 7 层固件最小骨架**，无需硬件即可一键跑通架构检查与主机单测：
+- `examples/minimal-firmware/` — **开箱即用的 7 层固件最小骨架**，无需硬件即可一键跑通环境核验、架构检查与主机单测：
   ```bash
   make -C examples/minimal-firmware ci
   ```
+- `skill/mcu-firmware/templates/check_env.sh` — 拉下仓库后一键核对本机工具链完整性（`--host` 验主机环境 / `--full` 验 ARM 交叉编译全套，并提示 STM32CubeIDE / MSYS2 / apt 补装命令）
 - `skill/mcu-firmware/templates/CLAUDE.md` — 复制到固件仓库根目录，按顶部检查清单替换占位符
 - `skill/mcu-firmware/templates/check_architecture.sh` — 强制检查分层依赖与禁堆规则（支持 `--allow-missing` 渐进接入）
 - `skill/mcu-firmware/templates/Makefile.example` — 主机单测 + 目标板交叉编译双构建骨架
@@ -99,6 +100,7 @@ skill/mcu-firmware/
 │   └── git-and-release.md           # 托管选择、凭证、打包、发布前脱敏
 └── templates/
     ├── CLAUDE.md                    # 固件项目规则模板（含启用清单与 Change Log）
+    ├── check_env.sh                 # 本地工具链完整性一键核验脚本（--host / --full）
     ├── check_architecture.sh        # 分层依赖与禁堆检查脚本（POSIX sh）
     ├── Makefile.example             # 双构建 Makefile 骨架
     ├── fake_bsp.c                   # 最小主机 Fake BSP

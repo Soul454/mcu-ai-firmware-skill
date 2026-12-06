@@ -4,7 +4,7 @@ description: AI-driven workflow for MCU firmware (STM32 / ARM Cortex-M, bare-met
 license: MIT
 compatibility: Works with Claude Code, Codex, Cursor, Antigravity, and other Agent Skills compatible tools. Firmware build/debug commands assume arm-none-eabi-gcc, Make, host gcc, and OpenOCD (Linux/macOS/Windows MSYS2 UCRT64).
 metadata:
-  version: "0.2.1"
+  version: "0.2.2"
   author: Soul454
 ---
 
@@ -25,8 +25,10 @@ not "generate code fast" — it is **making AI-generated firmware verifiable**.
 
 1. **Recon** — read the project's `CLAUDE.md` / `AGENTS.md`, the protocol doc and
    the change log. Identify the *active* source tree; frozen/legacy trees are
-   read-only. Run the baseline checks (`make doctor`, host tests, target build)
-   before touching anything.
+   read-only. On a fresh clone or new machine, run `templates/check_env.sh`
+   (`--host` or `--full`) first to verify local toolchain completeness, then run
+   the baseline checks (`make doctor`, host tests, target build) before touching
+   anything.
 2. **Reproduce** — get a deterministic repro. For logic bugs, write a host test
    that fails. For hardware bugs, capture real evidence (SWD memory, bus frames,
    measured timing). Never fix a bug you cannot reproduce.
@@ -103,6 +105,7 @@ not "generate code fast" — it is **making AI-generated firmware verifiable**.
 | File | Use it for |
 |------|------------|
 | [templates/CLAUDE.md](templates/CLAUDE.md) | Project-level AI rules template (copy to firmware repo root and fill placeholders) |
+| [templates/check_env.sh](templates/check_env.sh) | Local toolchain completeness checker (`--host` / `--full`) with install & STM32CubeIDE PATH hints |
 | [templates/check_architecture.sh](templates/check_architecture.sh) | POSIX shell script enforcing layer boundaries in CI (`--allow-missing` for gradual adoption) |
 | [templates/Makefile.example](templates/Makefile.example) | Dual-build Makefile skeleton (host unit tests + `arm-none-eabi-gcc` target + `make ci`) |
 | [templates/fake_bsp.c](templates/fake_bsp.c) | Minimal host-side fake BSP with injectable tick and captured UART output |
