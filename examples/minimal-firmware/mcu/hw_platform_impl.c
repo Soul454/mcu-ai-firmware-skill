@@ -26,7 +26,9 @@ void hw_gpio_write(hw_pin_t pin, bool active) {
 int hw_uart_send(const uint8_t *data, size_t len) {
     (void)data;
     return (int)len;
-    /* return (HAL_UART_Transmit(&huart1, (uint8_t *)data, (uint16_t)len, 100) == HAL_OK) ? (int)len : -1; */
+    /* Production: enqueue into a TX ring buffer and kick non-blocking DMA/IT transmit
+     * (e.g. HAL_UART_Transmit_DMA / HAL_UART_Transmit_IT). Avoid blocking
+     * HAL_UART_Transmit() in the main loop so loop latency stays bounded. */
 }
 
 int hw_adc_read_mv(uint8_t channel) {
