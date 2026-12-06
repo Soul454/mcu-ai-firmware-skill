@@ -19,7 +19,7 @@ Keep a single source of truth for each fact and link instead of duplicating.
 Append one bullet per change, newest near the related topic or at the end:
 
 ```markdown
-- <Short title> <YYYY-MM-DD> (`files/dirs`): 用户要求 / 现象 / 原因.
+- <Short title> <YYYY-MM-DD> (`files/dirs`): <Request / symptom / root cause.>
   <What changed, at the level of behavior and interfaces.>
   <Test evidence: host tests N/N, build size, PC tests N/N.>
   <HIL evidence with numbers: frames, timing, SWD reads.>
