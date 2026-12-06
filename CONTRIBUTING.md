@@ -1,6 +1,6 @@
 # 贡献指南（Contributing）
 
-欢迎为 `mcu-ai-firmware-skill` 提交改进、补充嵌入式参考文档或完善模板！
+欢迎为 `mcu-firmware-skill` 提交改进、补充嵌入式参考文档或完善模板！
 
 ## 1. 分支与 PR 流程
 
@@ -10,7 +10,7 @@
 
 ## 2. 内容与规范要求
 
-- **保持渐进式加载**：`skill/mcu-ai-firmware/SKILL.md` 保持精炼（建议 < 300 行），详细展开内容放到 `skill/mcu-ai-firmware/references/*.md` 并在 `SKILL.md` 的 `Reference map` 中建立相对链接。
+- **保持渐进式加载**：`skill/mcu-firmware/SKILL.md` 保持精炼（建议 < 300 行），详细展开内容放到 `skill/mcu-firmware/references/*.md` 并在 `SKILL.md` 的 `Reference map` 中建立相对链接。
 - **可执行与可验证**：新增命令或代码片段必须真实可运行，或明确标注适用芯片系列与操作系统平台（Linux / macOS / Windows MSYS2 UCRT64）。
 - **换行符与权限**：所有 `.sh`、`Makefile`、`.md`、`.c`/`.h` 文件必须使用 LF 换行符（`.gitattributes` 已配置）；可执行脚本保留 `100755` 权限。
 - **严禁敏感信息**：提交前自查代码、示例、日志与提交信息中不含真实密钥、Token、内网主机名、客户名称或专有协议机密。
@@ -21,15 +21,15 @@
 
 ```bash
 # 1. 检查脚本语法与帮助输出
-sh -n skill/mcu-ai-firmware/templates/check_architecture.sh
-bash -n skill/mcu-ai-firmware/templates/check_architecture.sh
-./skill/mcu-ai-firmware/templates/check_architecture.sh --help
+sh -n skill/mcu-firmware/templates/check_architecture.sh
+bash -n skill/mcu-firmware/templates/check_architecture.sh
+./skill/mcu-firmware/templates/check_architecture.sh --help
 
 # 2. 编译并运行主机单元测试模板
 gcc -std=c11 -Wall -Wextra -Werror -Wvla \
   -o /tmp/test_example \
-  skill/mcu-ai-firmware/templates/fake_bsp.c \
-  skill/mcu-ai-firmware/templates/test_example.c
+  skill/mcu-firmware/templates/fake_bsp.c \
+  skill/mcu-firmware/templates/test_example.c
 /tmp/test_example && rm -f /tmp/test_example
 ```
 

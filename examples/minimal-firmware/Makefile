@@ -5,7 +5,7 @@
 #   make ci     # run arch + test
 
 HOSTCC ?= gcc
-ARCH_CHECK ?= ../../skill/mcu-ai-firmware/templates/check_architecture.sh
+ARCH_CHECK ?= ../../skill/mcu-firmware/templates/check_architecture.sh
 BUILD_HOST := build/host
 
 HOST_CFLAGS := -std=c11 -Wall -Wextra -Werror -Wvla \
