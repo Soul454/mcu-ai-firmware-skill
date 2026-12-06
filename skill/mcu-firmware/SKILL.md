@@ -1,14 +1,14 @@
 ---
-name: mcu-ai-firmware
+name: mcu-firmware
 description: AI-driven workflow for MCU firmware (STM32 / ARM Cortex-M, bare-metal or FreeRTOS) with layered architecture, host unit tests, SWD/OpenOCD HIL debugging, interrupts/DMA, HardFault analysis, linker budgets, protocol-first docs, and release gates. Use when developing or debugging STM32/Cortex-M firmware, adding a driver or service, designing a binary/serial protocol, troubleshooting HardFault/watchdog/low-power/DMA issues, or setting up an AI-friendly embedded repo. 适用于 STM32/Cortex-M 固件开发、驱动/服务编写、主机单元测试、串口协议设计、低功耗/看门狗/中断 DMA/HardFault 排障、OpenOCD 调试与工程规范化。
 license: MIT
 compatibility: Works with Claude Code, Codex, Cursor, Antigravity, and other Agent Skills compatible tools. Firmware build/debug commands assume arm-none-eabi-gcc, Make, host gcc, and OpenOCD (Linux/macOS/Windows MSYS2 UCRT64).
 metadata:
-  version: "0.2.0"
+  version: "0.2.1"
   author: Soul454
 ---
 
-# MCU AI Firmware Workflow
+# MCU Firmware Workflow
 
 A repeatable loop for developing embedded firmware with an AI agent. The point is
 not "generate code fast" — it is **making AI-generated firmware verifiable**.

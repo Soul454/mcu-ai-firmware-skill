@@ -1,7 +1,7 @@
-# MCU AI Firmware Skill
+# MCU Firmware Skill
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.2.0-green.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.2.1-green.svg)](CHANGELOG.md)
 
 把 **AI 辅助开发单片机固件**（STM32 / ARM Cortex-M，默认 `arm-none-eabi-gcc` + Make，支持裸机与 FreeRTOS）的整套工程工作流做成一个可复用的 Agent Skill：
 
@@ -35,11 +35,11 @@
 ```bash
 # 个人级（所有项目可用）
 mkdir -p ~/.claude/skills
-cp -r skill/mcu-ai-firmware ~/.claude/skills/
+cp -r skill/mcu-firmware ~/.claude/skills/
 
 # 或项目级（只对当前固件仓库生效）
 mkdir -p <firmware-repo>/.claude/skills
-cp -r skill/mcu-ai-firmware <firmware-repo>/.claude/skills/
+cp -r skill/mcu-firmware <firmware-repo>/.claude/skills/
 ```
 
 **Windows PowerShell：**
@@ -47,13 +47,13 @@ cp -r skill/mcu-ai-firmware <firmware-repo>/.claude/skills/
 ```powershell
 # 个人级
 New-Item -ItemType Directory -Force "$HOME\.claude\skills" | Out-Null
-Copy-Item -Recurse -Force ".\skill\mcu-ai-firmware" "$HOME\.claude\skills\"
+Copy-Item -Recurse -Force ".\skill\mcu-firmware" "$HOME\.claude\skills\"
 ```
 
 ### 其他 AI 工具（Codex / Cursor / Antigravity / 自建 Agent）
 
-- **Codex / Antigravity / 兼容 Agent Skills 规范的工具**：将 `skill/mcu-ai-firmware/` 复制到对应工具的 `skills/` 目录（例如 `~/.agents/skills/` 或项目内 `.agents/skills/`）。
-- **Cursor / 通用系统提示**：导入 `skill/mcu-ai-firmware/SKILL.md` 作为项目规则，让 Agent 按 `Reference map` 渐进式按需读取 `references/*.md`，避免一次性塞满上下文。
+- **Codex / Antigravity / 兼容 Agent Skills 规范的工具**：将 `skill/mcu-firmware/` 复制到对应工具的 `skills/` 目录（例如 `~/.agents/skills/` 或项目内 `.agents/skills/`）。
+- **Cursor / 通用系统提示**：导入 `skill/mcu-firmware/SKILL.md` 作为项目规则，让 Agent 按 `Reference map` 渐进式按需读取 `references/*.md`，避免一次性塞满上下文。
 
 ### 示例触发提示词
 
@@ -68,18 +68,18 @@ Copy-Item -Recurse -Force ".\skill\mcu-ai-firmware" "$HOME\.claude\skills\"
   ```bash
   make -C examples/minimal-firmware ci
   ```
-- `skill/mcu-ai-firmware/templates/CLAUDE.md` — 复制到固件仓库根目录，按顶部检查清单替换占位符
-- `skill/mcu-ai-firmware/templates/check_architecture.sh` — 强制检查分层依赖与禁堆规则（支持 `--allow-missing` 渐进接入）
-- `skill/mcu-ai-firmware/templates/Makefile.example` — 主机单测 + 目标板交叉编译双构建骨架
-- `skill/mcu-ai-firmware/templates/fake_bsp.c` + `skill/mcu-ai-firmware/templates/test_example.c` — 可直接 `gcc` 编译运行的最小主机单测示例
-- `skill/mcu-ai-firmware/templates/firmware-ci.yml` — 复制到固件仓库 `.github/workflows/` 的 CI 模板
+- `skill/mcu-firmware/templates/CLAUDE.md` — 复制到固件仓库根目录，按顶部检查清单替换占位符
+- `skill/mcu-firmware/templates/check_architecture.sh` — 强制检查分层依赖与禁堆规则（支持 `--allow-missing` 渐进接入）
+- `skill/mcu-firmware/templates/Makefile.example` — 主机单测 + 目标板交叉编译双构建骨架
+- `skill/mcu-firmware/templates/fake_bsp.c` + `skill/mcu-firmware/templates/test_example.c` — 可直接 `gcc` 编译运行的最小主机单测示例
+- `skill/mcu-firmware/templates/firmware-ci.yml` — 复制到固件仓库 `.github/workflows/` 的 CI 模板
 
 ---
 
 ## 目录结构
 
 ```text
-skill/mcu-ai-firmware/
+skill/mcu-firmware/
 ├── SKILL.md                         # 入口：工作流循环 + 硬规则 + 全量索引
 ├── references/
 │   ├── layered-architecture.md      # 分层、依赖矩阵、BSP 抽象、初始化顺序
@@ -133,7 +133,7 @@ A portable Agent Skill for AI-driven MCU firmware development (STM32 / ARM
 Cortex-M, bare-metal or FreeRTOS): layered architecture with enforced boundary
 checks, deterministic host-side unit tests, hardware-in-the-loop debugging over
 SWD/OpenOCD, interrupts/DMA, HardFault forensics, linker budgets, Bootloader/OTA,
-protocol-first docs, and release gates. Copy `skill/mcu-ai-firmware/` into your
+protocol-first docs, and release gates. Copy `skill/mcu-firmware/` into your
 agent's skills directory, start from `SKILL.md`, and load references on demand.
 
 ## License

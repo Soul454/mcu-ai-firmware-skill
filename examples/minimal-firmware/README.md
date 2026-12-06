@@ -33,6 +33,6 @@ make ci
 
 ## 作为你自己的新项目起点
 
-1. 将本目录复制到你的新仓库，并把 `skill/mcu-ai-firmware/templates/CLAUDE.md` 与 `check_architecture.sh` 一并复制过去。
-2. 按 `skill/mcu-ai-firmware/templates/Makefile.example` 补齐 `arm-none-eabi-gcc` 目标板编译规则与链接脚本。
+1. 将本目录复制到你的新仓库，并把 `skill/mcu-firmware/templates/CLAUDE.md` 与 `check_architecture.sh` 一并复制过去。
+2. 按 `skill/mcu-firmware/templates/Makefile.example` 补齐 `arm-none-eabi-gcc` 目标板编译规则与链接脚本。
 3. 将 `mcu/hw_platform_impl.c` 中的占位实现替换为你的 STM32/Cortex-M HAL 调用，保持 `service/` 与 `driver/` 不变。
