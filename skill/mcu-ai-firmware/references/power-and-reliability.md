@@ -16,14 +16,23 @@ Choose deliberately:
 
 IWDG startup traps (STM32):
 
-1. Enable LSI and wait for `LSIRDY` first; after reset it is off.
-2. Write prescaler/reload, then `KR = 0xCCCC`, then wait for PVU/RVU to clear
-   (bounded), then `KR = 0xAAAA`. PR/RLR only propagate after the enable.
-3. Freeze the IWDG while the core is halted (`DBGMCU_APB1FZR1_DBG_IWDG_STOP`) so
-   SWD sessions don't reset the board.
-4. Stop the IWDG in Standby via the option byte (`FLASH_OPTR.IWDG_STDBY`) or the
-   device will wake every watchdog period. This is a chip-level setting: mass
-   erase does not reset it, but a new chip needs it reprogrammed.
+1. Enable LSI and wait for `LSIRDY` first (or rely on `KR = 0xCCCC` auto-enabling
+   LSI on families that support it; explicit enable + wait is safer).
+2. Write `IWDG_KR = 0xCCCC` to start the IWDG, then write `IWDG_KR = 0x5555` to
+   **unlock** write access to `PR`/`RLR` (writes to `PR`/`RLR` without `0x5555`
+   are silently ignored by hardware). Write `PR` and `RLR`, wait (bounded) for
+   `IWDG_SR` flags `PVU`/`RVU` to clear, then write `IWDG_KR = 0xAAAA` to reload.
+3. Freeze the IWDG while the core is halted so SWD sessions don't reset the
+   board. The register bit name is family-specific:
+   - STM32L4/G4: `DBGMCU_APB1FZR1_DBG_IWDG_STOP`
+   - STM32F4: `DBGMCU_APB1_FZ_DBG_IWDG_STOP`
+   - STM32F1: `DBGMCU_CR_DBG_IWDG_STOP`
+4. Stopping IWDG in Standby is also family-specific: on STM32L4/G4, clear option
+   byte `FLASH_OPTR.IWDG_STDBY` or the device will wake every watchdog period
+   (chip-level setting: mass erase preserves it, fresh chips need it programmed).
+   On STM32F1/F4, IWDG cannot be stopped independently in Standby by an option
+   byte — plan Standby wake periods shorter than the IWDG timeout or choose a
+   family that supports `IWDG_STDBY`.
 
 Feed points must cover every blocking path: main loop tail, delay implementations
 (in chunks), long bus transfers, and every modem/DMA wait handler. Do not feed
@@ -59,8 +68,11 @@ inside the wait loop of a stuck operation without a timeout.
 - Capture `RCC->CSR` **early** in `main()` before HAL clears it; expose the reset
   cause (power-on, pin, software, independent watchdog, window watchdog).
 - Keep a boot counter in backup RAM to detect reboot loops.
-- A standby wake may show no RCC reset flag at all; use a backup-register magic
-  as the discriminator.
+- For Standby wake detection, check the hardware **`PWR` Standby/Wakeup flags**
+  first (`PWR_SR1.SBF` / `WUFx` on STM32L4/G4; `PWR_CSR.SBF` / `WUF` on
+  STM32F1/F4) and clear them (`CSBF` / `CWUF`) after latching. A Standby wake
+  may show no `RCC->CSR` reset flag; combine `PWR SBF` with a backup-register
+  magic value to distinguish planned Standby wakes from unexpected resets.
 - Log the first N seconds after boot in a way you can retrieve later (serial,
   queue, status command).
 

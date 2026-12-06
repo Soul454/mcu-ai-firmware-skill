@@ -66,14 +66,24 @@ extern char     g_frames[16][256]; /* captured uplink payloads */
 ## Example: protocol packing test
 
 ```c
-static void test_pack_displacement(void) {
-    uint8_t buf[15];
-    int n = pack_displacement(124000.0f, 678, buf);
-    EXPECT_EQ(n, 15);
-    EXPECT_EQ(buf[0], 0x20);       /* seconds low byte */
-    EXPECT_BYTES(buf + 8, "\x01\x00\x00\x00\x01\x00", 6);
-    EXPECT_FLOAT(buf + 12, 124000.0f);
+/* Frame layout (16 bytes, little-endian):
+ * [0..3]  uint32_t timestamp_s
+ * [4..7]  uint32_t seq
+ * [8..11] uint32_t channel_id
+ * [12..15] float32 value (IEEE-754 LE)
+ */
+static void test_pack_telemetry_frame(void) {
+    uint8_t buf[16];
+    memset(buf, 0xAA, sizeof(buf));
+
+    int n = pack_telemetry_frame(0x12345678u, 42u, 1u, 124.5f, buf, sizeof(buf));
+    EXPECT_EQ(n, 16);
+    EXPECT_BYTES(buf + 0,  "\x78\x56\x34\x12", 4);  /* timestamp_s LE */
+    EXPECT_BYTES(buf + 4,  "\x2A\x00\x00\x00", 4);  /* seq = 42 LE    */
+    EXPECT_BYTES(buf + 8,  "\x01\x00\x00\x00", 4);  /* channel_id = 1 */
+    EXPECT_BYTES(buf + 12, "\x00\x00\xF9\x42", 4);  /* 124.5f IEEE754 */
 }
 ```
 
-Add a case for each field boundary and one for "must reject" inputs.
+Add a case for each field boundary (including `buf_len < 16` returning an error)
+and one for malformed/non-finite inputs.

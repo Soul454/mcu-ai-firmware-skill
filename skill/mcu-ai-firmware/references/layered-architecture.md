@@ -21,7 +21,7 @@ mcu/        MCU + HAL implementation (the only layer allowed to touch HAL)
 | `config/` | nothing | everything else |
 | `bsp/` | nothing (headers only) | HAL, other layers |
 | `mcu/` | HAL, CMSIS, `bsp/` | `service/`, `app/`, `driver/` |
-| `driver/` | `bsp/`, `common/` | HAL directly |
+| `driver/` | `bsp/`, `common/`, `config/` | HAL, CMSIS, `app/`, `service/`, `mcu/` |
 | `service/` | `bsp/`, `common/`, `config/`, `driver/`, peer services | HAL, CMSIS, `stm32*` headers |
 | `app/` | all of the above (mcu only in `main.c`) | — |
 
@@ -97,7 +97,10 @@ For UART/DMA peripherals:
 - Give every long operation a start/poll/busy/abort API instead of a blocking
   loop.
 - Handle IDLE + transfer-complete + error interrupts; record lengths in ISRs.
-- Raise/lower RS485 DE in the TX-complete path, not in application code.
+- Raise RS485 DE before transmit and lower it only on UART **TC (Transmission
+  Complete)** — not on `TXE` or DMA transfer-complete, which fire while the last
+  byte is still shifting out — or use STM32 hardware DE mode (`USART_CR3_DEM`)
+  when supported.
 - Abort DMA and disable NVIC before standby/DeInit.
 - Keep a byte-gap timeout based on a cycle counter for high-baud links.
 

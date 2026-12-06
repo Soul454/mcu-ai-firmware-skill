@@ -33,7 +33,9 @@ message starts and ends:
   onto the wire.
 - Define signedness and widths explicitly (`u16`, `i32`, `float32`).
 - Avoid `float` where reproducibility matters; if used, define rounding
-  (e.g. three decimals) and test the exact IEEE-754 bit pattern on both ends.
+  (e.g. three decimals), convert via `memcpy(&u32, &f, sizeof(u32))` before
+  endian-safe byte packing (never cast `*(uint32_t *)&f`, which violates C11
+  strict aliasing), and test the exact IEEE-754 bit pattern on both ends.
 - Timestamps: state the epoch and timezone unambiguously. A naive local time
   plus a platform-specific epoch constant is a classic off-by-8-hours bug —
   verify against a known message from an existing device.
