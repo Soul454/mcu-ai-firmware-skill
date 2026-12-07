@@ -1,4 +1,5 @@
-# Dual-build Makefile template (host unit tests + STM32/Cortex-M cross-build)
+# Dual-build Makefile template (host unit tests + ARM Cortex-M / RISC-V cross-build)
+# Supports STM32, GD32 (ARM/RISC-V), and WCH CH32 (ARM/RISC-V).
 # Run on Linux / macOS / Windows MSYS2 UCRT64.
 #
 # Targets:
@@ -9,16 +10,36 @@
 #   make ci      - run all gates in order (doctor -> arch -> test -> fw -> size)
 #   make clean   - remove build outputs
 
-HOSTCC   ?= gcc
-CC       ?= arm-none-eabi-gcc
-OBJCOPY  ?= arm-none-eabi-objcopy
-SIZE     ?= arm-none-eabi-size
+HOSTCC      ?= gcc
+TARGET_ARCH ?= arm
 
-# Adjust MCU flags to your target core:
-#   Cortex-M4F (STM32F4/L4/G4): -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard
-#   Cortex-M3  (STM32F1):       -mcpu=cortex-m3 -mthumb
-#   Cortex-M0+ (STM32G0/L0):    -mcpu=cortex-m0plus -mthumb
-MCU      ?= -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard
+ifeq ($(TARGET_ARCH),riscv)
+  # RISC-V toolchain options:
+  #   xPack / official:    riscv-none-elf-
+  #   MounRiver Studio II: riscv-wch-elf-
+  #   MounRiver Studio I:  riscv-none-embed-
+  CROSS_PREFIX ?= riscv-none-elf-
+  # Common RISC-V MCU flags:
+  #   CH32V20x / CH32V30x / GD32VF103 (RV32IMAC): -march=rv32imac -mabi=ilp32
+  #   CH32V307 with HW FPU (RV32IMACF):           -march=rv32imacf -mabi=ilp32f
+  #   CH32V003 (RV32EC, 2KB RAM / 16KB Flash):    -march=rv32ec -mabi=ilp32e
+  MCU          ?= -march=rv32imac -mabi=ilp32
+  SPECS_FLAGS  ?= --specs=nano.specs --specs=nosys.specs
+else
+  CROSS_PREFIX ?= arm-none-eabi-
+  # Common ARM Cortex-M MCU flags:
+  #   Cortex-M4F (STM32F4/L4/G4, GD32F30x/F4xx):  -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard
+  #   Cortex-M3  (STM32F1, GD32F10x, CH32F10x):   -mcpu=cortex-m3 -mthumb
+  #   Cortex-M0+ (STM32G0/L0):                    -mcpu=cortex-m0plus -mthumb
+  #   Cortex-M23 (GD32E23x):                      -mcpu=cortex-m23 -mthumb
+  MCU          ?= -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard
+  SPECS_FLAGS  ?= --specs=nano.specs --specs=nosys.specs
+endif
+
+CC       ?= $(CROSS_PREFIX)gcc
+OBJCOPY  ?= $(CROSS_PREFIX)objcopy
+SIZE     ?= $(CROSS_PREFIX)size
+
 OPT      ?= -Og -g3
 FW_VER   ?= 0.1.0
 GIT_SHA  := $(shell git rev-parse --short HEAD 2>/dev/null || echo nogit)
@@ -27,13 +48,13 @@ LDSCRIPT ?= mcu/linker.ld
 TARGET   ?= firmware
 
 BUILD_HOST := build/host
-BUILD_MCU  := build/stm32
+BUILD_MCU  := build/$(TARGET_ARCH)
 
 HOST_CFLAGS := -std=c11 -Wall -Wextra -Werror -Wvla -Ibsp -Icommon -Iconfig -Iservice -Itest
 MCU_CFLAGS  := $(MCU) -std=c11 -Wall -Wextra -Werror -Wvla $(OPT) \
                -ffunction-sections -fdata-sections -MMD -MP $(DEFS) \
                -Iapp -Iservice -Idriver -Ibsp -Icommon -Iconfig -Imcu
-MCU_LDFLAGS := $(MCU) -T$(LDSCRIPT) --specs=nano.specs --specs=nosys.specs \
+MCU_LDFLAGS := $(MCU) -T$(LDSCRIPT) $(SPECS_FLAGS) \
                -Wl,--gc-sections -Wl,-Map=$(BUILD_MCU)/$(TARGET).map \
                -Wl,--print-memory-usage
 
@@ -52,7 +73,7 @@ doctor:
 	@command -v $(CC) >/dev/null || { echo "missing $(CC)"; exit 1; }
 	@command -v $(OBJCOPY) >/dev/null || { echo "missing $(OBJCOPY)"; exit 1; }
 	@command -v $(SIZE) >/dev/null || { echo "missing $(SIZE)"; exit 1; }
-	@echo "doctor: toolchain ok"
+	@echo "doctor: toolchain ok ($(TARGET_ARCH), $(CC))"
 
 arch:
 	@./check_architecture.sh .
@@ -79,7 +100,7 @@ $(BUILD_MCU)/%.o: %.c
 	$(CC) $(MCU_CFLAGS) -c $< -o $@
 
 ci: doctor arch test fw
-	@echo "ci: all gates passed"
+	@echo "ci: all gates passed ($(TARGET_ARCH))"
 
 clean:
 	rm -rf build

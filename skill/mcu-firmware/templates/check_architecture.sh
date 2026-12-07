@@ -122,21 +122,21 @@ check_absent() {
     fi
 }
 
-# service/ must not touch STM32, HAL, or CMSIS headers or HAL APIs directly.
-check_absent "service/ has no direct HAL or CMSIS includes" \
-    '^[[:space:]]*#[[:space:]]*include[[:space:]]*[<"](stm32|HAL_|core_cm|cmsis_)' service
+# service/ must not touch vendor HAL/SDK (STM32/GD32/CH32), CMSIS, or RISC-V core headers directly.
+check_absent "service/ has no direct vendor HAL/SDK or core includes" \
+    '^[[:space:]]*#[[:space:]]*include[[:space:]]*[<"](stm32|STM32|gd32|GD32|ch32|CH32|HAL_|core_cm|core_riscv|cmsis_)' service
 check_absent "service/ has no direct HAL API calls" \
     '(^|[^A-Za-z0-9_])HAL_[A-Za-z0-9_]+' service
 
 # driver/ talks to hardware only through bsp/ and must not depend on upper layers or mcu/.
-check_absent "driver/ has no direct HAL, CMSIS, or upper-layer includes" \
-    '^[[:space:]]*#[[:space:]]*include[[:space:]]*[<"](app/|service/|mcu/|stm32|HAL_|core_cm|cmsis_)' driver
+check_absent "driver/ has no direct vendor HAL/SDK, core, or upper-layer includes" \
+    '^[[:space:]]*#[[:space:]]*include[[:space:]]*[<"](app/|service/|mcu/|stm32|STM32|gd32|GD32|ch32|CH32|HAL_|core_cm|core_riscv|cmsis_)' driver
 check_absent "driver/ has no direct HAL API calls" \
     '(^|[^A-Za-z0-9_])HAL_[A-Za-z0-9_]+' driver
 
 # The lowest layers must stay dependency-free.
-check_absent "bsp/, common/, config/ have no upper-layer or HAL/CMSIS dependencies" \
-    '^[[:space:]]*#[[:space:]]*include[[:space:]]*[<"](app/|service/|driver/|mcu/|stm32|HAL_|core_cm|cmsis_)' \
+check_absent "bsp/, common/, config/ have no upper-layer or vendor/core dependencies" \
+    '^[[:space:]]*#[[:space:]]*include[[:space:]]*[<"](app/|service/|driver/|mcu/|stm32|STM32|gd32|GD32|ch32|CH32|HAL_|core_cm|core_riscv|cmsis_)' \
     bsp common config
 
 # mcu/ must not depend on application or business logic.

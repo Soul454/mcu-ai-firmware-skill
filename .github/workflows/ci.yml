@@ -36,6 +36,9 @@ jobs:
           bash -n "$ENV_SCRIPT"
           "$ENV_SCRIPT" --help >/dev/null
           "$ENV_SCRIPT" --host
+          "$ENV_SCRIPT" --host --arch arm
+          "$ENV_SCRIPT" --host --arch riscv
+          "$ENV_SCRIPT" --host --arch auto --probe
 
           SCRIPT="skill/mcu-firmware/templates/check_architecture.sh"
           test -x "$SCRIPT"
@@ -45,19 +48,33 @@ jobs:
 
           TMP=$(mktemp -d)
           trap 'rm -rf "$TMP"' EXIT
+
+          # Auto-detect RISC-V vs ARM in check_env.sh (avoid pipe SIGPIPE with pipefail)
+          mkdir -p "$TMP/rv_proj/mcu" "$TMP/arm_proj/mcu"
+          printf '#include "ch32v30x.h"\n' > "$TMP/rv_proj/mcu/hw_platform_impl.c"
+          printf '#include "gd32f10x.h"\n' > "$TMP/arm_proj/mcu/hw_platform_impl.c"
+          rv_out=$("$ENV_SCRIPT" --host --arch auto --project-dir "$TMP/rv_proj")
+          arm_out=$("$ENV_SCRIPT" --host --arch auto --project-dir "$TMP/arm_proj")
+          printf '%s\n' "$rv_out" | grep -q 'arch: riscv'
+          printf '%s\n' "$arm_out" | grep -q 'arch: arm'
+
           mkdir -p "$TMP/ok"/{app,service,driver,bsp,common,config,mcu}
-          printf '// HAL_Delay(10)\nint ok(void) { return 0; }\n' > "$TMP/ok/service/ok.c"
+          printf '// HAL_Delay(10)\n// #include "gd32f10x.h"\nint ok(void) { return 0; }\n' > "$TMP/ok/service/ok.c"
+          printf '#include "gd32f10x.h"\n#include "ch32v30x.h"\n#include "core_riscv.h"\n' > "$TMP/ok/mcu/hw_platform_impl.c"
           "$SCRIPT" "$TMP/ok"
 
           mkdir -p "$TMP/partial"/{service,bsp}
           "$SCRIPT" --allow-missing "$TMP/partial"
 
-          mkdir -p "$TMP/bad"/{app,service,driver,bsp,common,config,mcu}
-          printf '#include "core_cm4.h"\n' > "$TMP/bad/service/bad.c"
-          if "$SCRIPT" "$TMP/bad"; then
-            echo "ERROR: expected violation not caught"
-            exit 1
-          fi
+          for bad_inc in "core_cm4.h" "gd32f10x.h" "ch32v30x.h" "core_riscv.h"; do
+            BAD_DIR="$TMP/bad_${bad_inc%.h}"
+            mkdir -p "$BAD_DIR"/{app,service,driver,bsp,common,config,mcu}
+            printf '#include "%s"\n' "$bad_inc" > "$BAD_DIR/service/bad.c"
+            if "$SCRIPT" "$BAD_DIR"; then
+              echo "ERROR: expected violation for $bad_inc not caught"
+              exit 1
+            fi
+          done
 
       - name: Validate SKILL.md frontmatter and relative links
         run: |

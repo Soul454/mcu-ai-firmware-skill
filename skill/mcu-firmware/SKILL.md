@@ -1,10 +1,10 @@
 ---
 name: mcu-firmware
-description: AI-driven workflow for MCU firmware (STM32 / ARM Cortex-M, bare-metal or FreeRTOS) with layered architecture, host unit tests, SWD/OpenOCD HIL debugging, interrupts/DMA, HardFault analysis, linker budgets, protocol-first docs, and release gates. Use when developing or debugging STM32/Cortex-M firmware, adding a driver or service, designing a binary/serial protocol, troubleshooting HardFault/watchdog/low-power/DMA issues, or setting up an AI-friendly embedded repo. 适用于 STM32/Cortex-M 固件开发、驱动/服务编写、主机单元测试、串口协议设计、低功耗/看门狗/中断 DMA/HardFault 排障、OpenOCD 调试与工程规范化。
+description: AI-driven workflow for MCU firmware (STM32, GD32, WCH CH32; ARM Cortex-M & RISC-V, bare-metal or FreeRTOS) with layered architecture, vendor SDK bootstrap, auto toolchain & probe/driver doctor, host unit tests, SWD/WCH-Link HIL debugging, DMA/HardFault analysis, linker budgets, and release gates. Use when developing or debugging STM32/GD32/CH32 firmware, setting up an embedded repo, or fixing HardFault/DMA/watchdog/driver issues. 适用于 STM32/GD32/沁恒 CH32 固件开发、国产芯片移植、驱动与协议编写、主机单测、工具链与烧录器驱动自检、HardFault/DMA/低功耗排障与工程规范化。
 license: MIT
-compatibility: Works with Claude Code, Codex, Cursor, Antigravity, and other Agent Skills compatible tools. Firmware build/debug commands assume arm-none-eabi-gcc, Make, host gcc, and OpenOCD (Linux/macOS/Windows MSYS2 UCRT64).
+compatibility: Works with Claude Code, Codex, Cursor, Antigravity, and other Agent Skills compatible tools. Firmware build/debug assumes arm-none-eabi-gcc (ARM Cortex-M) or riscv-none-elf-gcc / MounRiver GCC (RISC-V), Make, host gcc, and OpenOCD / wlink (Linux/macOS/Windows MSYS2 UCRT64).
 metadata:
-  version: "0.2.2"
+  version: "0.3.0"
   author: Soul454
 ---
 
@@ -15,20 +15,32 @@ not "generate code fast" — it is **making AI-generated firmware verifiable**.
 
 ## When to use
 
-- Starting a new bare-metal or FreeRTOS MCU project (STM32F1/F4/L4/G4/H7, Cortex-M0+/M3/M4/M7).
-- Adding a driver, service or protocol handler to an existing firmware.
+- Starting a new bare-metal or FreeRTOS MCU project:
+  - **STM32** (`STM32F1/F4/L4/G4/G0/H7`, ARM Cortex-M0+/M3/M4/M7)
+  - **GD32** (`GD32F/E/L` ARM Cortex-M, `GD32VF` RISC-V)
+  - **WCH CH32** (`CH32F` ARM Cortex-M3, `CH32V/X/L` QingKe RISC-V)
+- Adding a driver, service or protocol handler to an existing firmware, or porting business logic across STM32 / GD32 / CH32.
 - Debugging behavior that only appears on hardware (HardFault, DMA/ISR races,
   sleep, watchdog, timing, modem/4G, sensors).
 - Setting up a repository so an AI agent can work in it safely.
 
 ## The loop (follow in order, every change)
 
-1. **Recon** — read the project's `CLAUDE.md` / `AGENTS.md`, the protocol doc and
-   the change log. Identify the *active* source tree; frozen/legacy trees are
-   read-only. On a fresh clone or new machine, run `templates/check_env.sh`
-   (`--host` or `--full`) first to verify local toolchain completeness, then run
-   the baseline checks (`make doctor`, host tests, target build) before touching
-   anything.
+1. **Recon & Bootstrap** — read the project's `CLAUDE.md` / `AGENTS.md`, the
+   protocol doc and the change log. Identify the *active* source tree;
+   frozen/legacy trees are read-only.
+   - **New project SDK bootstrap**: first inspect the workspace and ask whether
+     the user already has a CubeMX / MounRiver / Keil starter project or vendor
+     SDK. If not: (1) pull only from the official vendor SDK whitelist in
+     [references/gd32-and-ch32.md](references/gd32-and-ch32.md); (2) otherwise
+     reuse local IDE SDK caches, or implement & verify all upper 6 layers with
+     host unit tests first and wire `mcu/` once the vendor SDK is supplied.
+   - **Environment & probe doctor**: run `templates/check_env.sh --arch auto`
+     (`--host` or `--full`) to auto-detect ARM vs RISC-V and verify local
+     toolchain completeness; before flashing or HIL debugging, also pass
+     `--probe` to verify USB debug probe connection and OS driver health. Then
+     run baseline checks (`make doctor`, host tests, target build) before
+     touching anything.
 2. **Reproduce** — get a deterministic repro. For logic bugs, write a host test
    that fails. For hardware bugs, capture real evidence (SWD memory, bus frames,
    measured timing). Never fix a bug you cannot reproduce.
@@ -55,8 +67,9 @@ not "generate code fast" — it is **making AI-generated firmware verifiable**.
   fix all of them in the same change.
 - **Host tests are mandatory for logic.** Parsers, state machines, packing,
   scaling, scheduling: all must run on the PC with no hardware.
-- **Hardware access only through the BSP.** `service/` must never include HAL or
-  CMSIS headers; `mcu/` is the only place that touches registers/HAL.
+- **Hardware access only through the BSP.** `service/` must never include vendor
+  HAL/SDK (`stm32*`, `gd32*`, `ch32*`), CMSIS, or `core_riscv.h` headers; `mcu/`
+  is the only place that touches registers/HAL.
 - **No dynamic allocation** outside `mcu/` (i.e. none in `app/`, `service/`,
   `driver/`, `common/`, `bsp/`, `config/`) unless the project explicitly
   documents and budgets it. Prefer static pools.
@@ -85,6 +98,7 @@ not "generate code fast" — it is **making AI-generated firmware verifiable**.
 | File | Use it for |
 |------|------------|
 | [references/layered-architecture.md](references/layered-architecture.md) | Layer boundaries, dependency matrix, BSP pattern, init order, main-loop shape |
+| [references/gd32-and-ch32.md](references/gd32-and-ch32.md) | GD32 & WCH CH32 (ARM/RISC-V) integration, official SDK whitelist bootstrap, probe drivers, quick-start prompt |
 | [references/build-and-ci.md](references/build-and-ci.md) | Host + target Makefiles, flags, layout/size budgets, CI gates |
 | [references/host-testing.md](references/host-testing.md) | Test structure, hardware fakes, tick injection, determinism |
 | [references/hil-debugging.md](references/hil-debugging.md) | OpenOCD/SWD recipes, static-state forensics, timing, common traps |
@@ -105,16 +119,16 @@ not "generate code fast" — it is **making AI-generated firmware verifiable**.
 | File | Use it for |
 |------|------------|
 | [templates/CLAUDE.md](templates/CLAUDE.md) | Project-level AI rules template (copy to firmware repo root and fill placeholders) |
-| [templates/check_env.sh](templates/check_env.sh) | Local toolchain completeness checker (`--host` / `--full`) with install & STM32CubeIDE PATH hints |
-| [templates/check_architecture.sh](templates/check_architecture.sh) | POSIX shell script enforcing layer boundaries in CI (`--allow-missing` for gradual adoption) |
-| [templates/Makefile.example](templates/Makefile.example) | Dual-build Makefile skeleton (host unit tests + `arm-none-eabi-gcc` target + `make ci`) |
+| [templates/check_env.sh](templates/check_env.sh) | Local toolchain & probe/driver doctor (`--host` / `--full`, `--arch auto|arm|riscv`, `--probe`) |
+| [templates/check_architecture.sh](templates/check_architecture.sh) | POSIX shell script enforcing layer boundaries in CI (`stm32*`/`gd32*`/`ch32*`/`core_cm`/`core_riscv`, `--allow-missing`) |
+| [templates/Makefile.example](templates/Makefile.example) | Dual-build Makefile skeleton (host unit tests + `TARGET_ARCH=arm|riscv` cross-build + `make ci`) |
 | [templates/fake_bsp.c](templates/fake_bsp.c) | Minimal host-side fake BSP with injectable tick and captured UART output |
 | [templates/test_example.c](templates/test_example.c) | Runnable standalone host unit test paired with `fake_bsp.c` |
 | [templates/firmware-ci.yml](templates/firmware-ci.yml) | GitHub Actions workflow template for architecture check, host tests, and target build |
 
 ## Quick checklist: adding a service module
 
-1. `service/<name>/<name>.h` + `.c`; header includes no `stm32*`/`HAL_*`.
+1. `service/<name>/<name>.h` + `.c`; header includes no `stm32*`/`gd32*`/`ch32*`/`HAL_*`/`core_riscv.h`.
 2. Talk to hardware only through `bsp/hw_platform.h` functions.
 3. Add the include path and source to the target Makefile.
 4. Add the source to the host Makefile if it is host-testable.

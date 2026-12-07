@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-07
+
+### Added
+- Native multi-vendor support for **GigaDevice GD32** (`GD32F/E/L` ARM Cortex-M & `GD32VF` RISC-V) and **WCH CH32** (`CH32F` ARM Cortex-M3 & `CH32V/X/L` QingKe RISC-V) alongside STM32.
+- `skill/mcu-firmware/references/gd32-and-ch32.md`: practical integration guide covering official trusted vendor SDK whitelist sources, local IDE cache reuse / host-first fallback, GD32 migration traps, CH32V RISC-V fast-interrupt / small-RAM / WCH-LinkE mode pitfalls, USB debug probe driver troubleshooting, and a copy-paste quick-start prompt template.
+- `check_env.sh` enhancements:
+  - `--arch auto|arm|riscv` and `--project-dir <dir>` to auto-detect project architecture (ARM Cortex-M vs RISC-V) and check `riscv-none-elf-*` / `riscv-wch-elf-*` / `riscv-none-embed-*` plus `wlink` / `openocd`.
+  - `--probe` to inspect connected USB debug probes (ST-Link, WCH-Link/LinkE, CMSIS-DAP/DAPLink, J-Link) and OS driver health across Windows (PnP status), WSL (`lsusb` + Windows interop), Linux (`lsusb` + `udev`), and macOS (`system_profiler`), plus read-only `wlink status` when available.
+- `Makefile.example`: `TARGET_ARCH ?= arm` (`arm` / `riscv`) and `CROSS_PREFIX` switching with preset `MCU` flags for STM32, GD32F/E, CH32F, CH32V20x/V30x/GD32VF103 (`rv32imac`), and CH32V003 (`rv32ec`).
+
+### Changed
+- `skill/mcu-firmware/templates/check_architecture.sh`: extended vendor/core header boundary checks to block direct `gd32*`, `ch32*`, and `core_riscv.h` includes outside `mcu/`.
+- `skill/mcu-firmware/SKILL.md`: bumped to `v0.3.0`, added STM32/GD32/CH32 triggers, formalized Step 1 Recon & SDK Bootstrap flow (ask for existing project/SDK first -> official trusted SDK whitelist -> local cache reuse or host-first unit testing), and indexed `references/gd32-and-ch32.md`.
+- `.github/workflows/ci.yml`: added `--arch auto/riscv`, `--probe`, project auto-detection tests, and `gd32f10x.h` / `ch32v30x.h` / `core_riscv.h` negative architecture-gate tests.
+- Updated `README.md` with GD32/CH32 toolchain table, prompt examples, and directory index.
+
 ## [0.2.2] - 2026-12-06
 
 ### Added
